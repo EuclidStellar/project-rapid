@@ -9,7 +9,7 @@ datasheets, with a source behind every value.
 
 Excel catalogue, 20 products, one row per product:
 `output/nvidia_marketplace_catalogue.xlsx` in the repo.
-[Add the anyone-with-link Drive link here before submitting.]
+Excel catalogue: https://github.com/EuclidStellar/project-rapid/blob/main/output/nvidia_marketplace_catalogue.xlsx
 
 Sheets: Catalogue for filtering and comparison, Sources for provenance
 (every value with datasheet and page), Field Guide for why each field

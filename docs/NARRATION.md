@@ -12,7 +12,7 @@ I started from first principles. Customers filter on typed numbers, so memory, T
 The pipeline is deterministic Python. It extracts the spec table by geometry, spec type, attribute, and value, grouped by position on the page. There are no LLM calls inside the pipeline, as the brief required. Twenty datasheets produced four hundred and sixty six spec rows, and every value keeps its source datasheet and page number in the Sources sheet. Extraction runs in parallel, about one hundred and forty PDFs per second on this machine, and a thousand datasheets finish end to end in about fifteen seconds.
 
 ### Slide 4
-The agent answers only from the catalogue. Here is a filter query. At least two MIPI cameras, PoE, and operation up to at least sixty degrees. Two systems fit. One is end of life. The other temperature rating requires airflow. The agent flags both before anyone quotes. A generic chatbot would list both as equal, and that is exactly how trust gets burned on a sales call.
+The agent answers only from the catalogue. Here is a filter query. At least two MIPI cameras, PoE, and operation up to at least sixty degrees. Two systems fit. The Aetina temperature rating depends on power mode. The Seeed system is end of life and its temperature rating requires airflow. The agent flags both before anyone quotes. A generic chatbot would list both as equal, and that is exactly how trust gets burned on a sales call.
 
 ### Slide 5
 And here is the refusal. Price, lead time, and warranty appear in none of the twenty datasheets. So the agent refuses, plainly, and offers a spec shortlist to hand to sales instead. Anyone can demo a fluent answer. We demo an answer that knows where it came from, and knows when to stop.
@@ -32,7 +32,7 @@ First, a simple lookup. Memory, bandwidth, and power envelope for the Jetson AGX
 Second, a comparison. Orin NX sixteen gigabyte against Orin Nano eight gigabyte. Memory, TOPS in base and Super mode, bandwidth, and power, side by side. Base and Super are kept apart, so nobody quotes a Super mode number against a base power budget. The agent also gives a clear pick for each constraint.
 
 ### Slide 4
-Third, filtering by requirements. A finished system, at least two MIPI cameras, PoE for the cameras, operation up to sixty degrees. Two systems fit, and the agent immediately flags that one is end of life and the other temperature rating requires airflow. That is the difference between a demo and a tool your team can quote from.
+Third, filtering by requirements. A finished system, at least two MIPI cameras, PoE for the cameras, operation up to sixty degrees. Two systems fit, and the agent immediately flags that the Aetina temperature rating depends on power mode, while the Seeed system is end of life and its rating requires airflow. That is the difference between a demo and a tool your team can quote from.
 
 ### Slide 5
 Fourth, a recommendation. A humanoid robot that wants the most AI compute and memory. The agent starts with Jetson AGX Thor T5000, one hundred and twenty eight gigabytes, states the FP4 and TOPS figures separately because they are different precisions, and asks about power budget, thermal design, and module versus finished system before concluding.
