@@ -52,12 +52,12 @@ def slide(title: str, bullets: list[str], footer: str, mono: bool = False) -> Im
             d.text((130, y), prefix + line, font=body_font, fill=TEXT)
             y += 52
         y += 18
-    d.text((90, H - 80), footer, font=font(REG, 28), fill=MUTED)
+    d.text((90, H - 80), footer + "  ·  Narration: my cloned voice, synthetic", font=font(REG, 28), fill=MUTED)
     return img
 
 
 VIDEOS = {
-    "loom1_draft": [
+    "loom1_voice": [
         ("Pre-sales demo for NVIDIA Marketplace",
          ["Prospect sells Jetson modules and partner systems",
           "Pain: repeat spec, comparison and lookup questions",
@@ -97,7 +97,7 @@ VIDEOS = {
           "One workflow end to end, honest about its edges"],
          "Thank you"),
     ],
-    "loom2_draft": [
+    "loom2_voice": [
         ("Your agent, on your products",
          ["Built from your own datasheets",
           "Every answer carries its source",
@@ -143,7 +143,7 @@ def narration_sections() -> dict[str, list[str]]:
     text = (ROOT / "docs" / "NARRATION.md").read_text()
     parts = text.split("## Video 2")[0], "## Video 2" + text.split("## Video 2")[1]
     out = {}
-    for name, part in zip(["loom1_draft", "loom2_draft"], parts):
+    for name, part in zip(["loom1_voice", "loom2_voice"], parts):
         sections = []
         for chunk in part.split("### Slide")[1:]:
             body = chunk.split("\n", 1)[1].strip()
@@ -153,10 +153,20 @@ def narration_sections() -> dict[str, list[str]]:
 
 
 def tts(text: str, out: Path) -> None:
+    # Gaurav's own cloned voice: euclidstellar/gaurav-voice on Hugging Face,
+    # served by his storyteller endpoint as 24 kHz 16-bit PCM.
+    import json as _json
+    import urllib.request
+    req = urllib.request.Request(
+        "https://gaurav.bar/api/speak",
+        data=_json.dumps({"text": text}).encode(),
+        headers={"Content-Type": "application/json"})
+    pcm = urllib.request.urlopen(req, timeout=300).read()
+    raw = out.with_suffix(".pcm")
+    raw.write_bytes(pcm)
     subprocess.run(
-        ["/opt/hatch/bin/tts", "speak", "--voice", VOICE, "--language", "en",
-         "--output", str(out), "--text-stdin"],
-        input=text.encode(), check=True, capture_output=True)
+        ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1",
+         "-i", str(raw), str(out)], check=True, capture_output=True)
 
 
 def duration(path: Path) -> float:
