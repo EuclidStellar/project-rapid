@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Rapid: NVIDIA Marketplace catalogue agent</title>
+<style>
+  :root { --bg:#082018; --panel:#0d3326; --accent:#40e0a0; --text:#f0f8f4; --muted:#aac8ba; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:28px 5vw 8px; }
+  .kicker { color:var(--accent); font-weight:700; letter-spacing:.08em; font-size:13px; }
+  h1 { margin:8px 0; font-size:clamp(28px,4vw,44px); }
+  .sub { color:var(--muted); max-width:760px; line-height:1.5; }
+  main { padding:16px 5vw 48px; display:grid; gap:20px; }
+  .panel { background:var(--panel); border-radius:16px; padding:20px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  input[type=text] { flex:1 1 320px; padding:12px 14px; border-radius:10px; border:1px solid #1e5c44; background:#06231a; color:var(--text); font-size:16px; }
+  button { padding:12px 18px; border:0; border-radius:10px; background:var(--accent); color:#04241a; font-weight:700; cursor:pointer; }
+  .chip { background:#06231a; color:var(--text); border:1px solid #1e5c44; font-weight:500; }
+  #answer { white-space:pre-wrap; line-height:1.6; margin-top:16px; }
+  .filters label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:13px; }
+  .filters input, .filters select { padding:10px; border-radius:8px; border:1px solid #1e5c44; background:#06231a; color:var(--text); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px 10px; border-bottom:1px solid #1e5c44; text-align:left; vertical-align:top; }
+  th { color:var(--accent); }
+  .scroll { overflow-x:auto; }
+  .warn { color:#ffd479; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">PROJECT RAPID · WORKING DEMO</div>
+  <h1>NVIDIA Marketplace catalogue agent</h1>
+  <p class="sub">Built from 20 Jetson and partner-system datasheets. Every value is typed,
+  source-traced to datasheet and page, and the agent refuses what the catalogue cannot answer.
+  Blank means not stated, never zero and never a guess.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <input id="q" type="text" placeholder="Ask: compare Orin NX 16GB and Orin Nano 8GB">
+      <button id="ask">Ask</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="chip" data-q="What are the memory, bandwidth and power envelope of the Jetson AGX Orin 64GB?">Lookup</button>
+      <button class="chip" data-q="Compare Orin NX 16GB and Orin Nano 8GB">Compare</button>
+      <button class="chip" data-q="Finished system, at least 2 MIPI cameras, PoE, operation up to 60 C. What fits?">Filter</button>
+      <button class="chip" data-q="We are building a humanoid robot and want the most AI compute and memory. What should we look at?">Recommend</button>
+      <button class="chip" data-q="What is the price and lead time for 500 units, and what warranty do we get?">Cannot answer</button>
+    </div>
+    <div id="answer">Pick a demo query, or type your own. Try a product name, a comparison, or price.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Filter the catalogue yourself</h2>
+    <div class="row filters">
+      <label>Min memory (GB)<input id="fMem" type="number" min="0" placeholder="16"></label>
+      <label>Min MIPI cameras<input id="fMipi" type="number" min="0" placeholder="2"></label>
+      <label>PoE required<select id="fPoe"><option value="">Any</option><option value="1">Yes</option></select></label>
+      <label>Max operating temp at least (C)<input id="fTemp" type="number" placeholder="60"></label>
+      <label>Hide end of life<select id="fEol"><option value="">No</option><option value="1">Yes</option></select></label>
+      <button id="apply">Apply filters</button>
+    </div>
+    <p id="count" class="sub"></p>
+    <div class="scroll"><table id="table"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>How it works</h2>
+    <p class="sub">Deterministic Python pipeline, no LLM calls between PDFs in and Excel out.
+    Base and Super mode stay separate, INT8 TOPS and FP4 TFLOPS stay separate, device and
+    module temperatures stay separate. Full catalogue, sources and code:
+    <a href="https://github.com/EuclidStellar/project-rapid">github.com/EuclidStellar/project-rapid</a></p>
+  </section>
+</main>
+<script>
+let DATA = {products: [], sources: []};
+const $ = id => document.getElementById(id);
+const num = v => (v === null || v === undefined || v === "") ? null : Number(v);
+const show = v => (v === null || v === undefined || v === "") ? "not stated" : v;
+
+function findProduct(text) {
+  const t = text.toLowerCase();
+  return DATA.products
+    .map(p => [p, (p["Product"] || "").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && t.includes(w)).length])
+    .filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([p]) => p);
+}
+function describe(p) {
+  return `${p["Product"]} (${show(p["Manufacturer"])}, ${show(p["Product Type"])})\n` +
+    `Memory: ${show(p["Memory GB"])} GB ${show(p["Memory Type"])}, bandwidth ${show(p["Memory Bandwidth GB/s (base)"])} GB/s\n` +
+    `AI performance: ${show(p["AI Performance TOPS (base)"])} TOPS base, ${show(p["AI Performance TOPS (Super mode)"])} TOPS Super, ${show(p["FP4 AI TFLOPS"])} FP4 TFLOPS (separate precision, do not compare directly)\n` +
+    `Power envelope: ${show(p["Power Envelope Min W"])} to ${show(p["Power Envelope Max W"])} W\n` +
+    `Cameras: ${show(p["MIPI Camera Inputs"])} MIPI, ${show(p["GMSL Camera Inputs"])} GMSL. PoE ports: ${show(p["PoE Ports"])}\n` +
+    `Operating temp: ${show(p["Min Operating Temp C (device)"])} to ${show(p["Max Operating Temp C (device)"])} C, condition: ${show(p["Temp Condition"])}\n` +
+    `Lifecycle: ${show(p["Lifecycle Status"])}\nSource: ${show(p["Source Datasheet"])}, p.1`;
+}
+function answer(q) {
+  const t = q.toLowerCase();
+  if (/price|lead time|warranty|stock|discount|cost per unit/.test(t))
+    return "I cannot answer that from the catalogue. Price, lead time, stock and warranty appear in none of the 20 datasheets, so I will not invent a number.\n\nI can build a spec shortlist from the catalogue and hand it to sales for a quote.";
+  if (/mipi|poe|finished system|what fits/.test(t)) {
+    const fits = DATA.products.filter(p => num(p["MIPI Camera Inputs"]) >= 2 && num(p["PoE Ports"]) >= 1 && num(p["Max Operating Temp C (device)"]) >= 60);
+    return "Finished systems with at least 2 MIPI inputs, PoE, and max device operating temp of 60 C or more:\n\n" +
+      fits.map(p => `- ${p["Product"]} (${p["Manufacturer"]}): ${p["MIPI Camera Inputs"]} MIPI, ${p["PoE Ports"]} PoE port(s), temp ${p["Min Operating Temp C (device)"]} to ${p["Max Operating Temp C (device)"]} C, condition: ${show(p["Temp Condition"])}, lifecycle ${show(p["Lifecycle Status"])} [${p["Source Datasheet"]}, p.1]`).join("\n") +
+      "\n\nNote the conditions before quoting: a headline temp with an airflow or power-mode condition is not a sealed-box rating, and one of these is end of life.";
+  }
+  if (/humanoid|most ai|recommend|robot/.test(t)) {
+    const thor = DATA.products.find(p => (p["Product"] || "").includes("AGX Thor"));
+    const t4000 = DATA.products.find(p => (p["Product"] || "").includes("T4000"));
+    return "Start with " + describe(thor) + "\n\nStep down if the power envelope is too much:\n" + describe(t4000) +
+      "\n\nNext questions before a firm recommendation: power budget, module for a custom carrier or finished system, and thermal design.";
+  }
+  const found = findProduct(q);
+  if (/compare|versus| vs /.test(t) && found.length >= 2)
+    return describe(found[0]) + "\n\n---\n\n" + describe(found[1]) +
+      "\n\nBase and Super figures are kept apart, so nobody quotes a Super mode number against a base power budget.";
+  if (found.length >= 1) return describe(found[0]);
+  return "That is not in the catalogue, so I will not guess. Try a product name from the 20 Jetson and partner systems below, a comparison, the MIPI and PoE filter, or ask about price to see the refusal.";
+}
+function renderTable(rows) {
+  const cols = ["Product","Manufacturer","Product Type","Memory GB","AI Performance TOPS (base)","AI Performance TOPS (Super mode)","FP4 AI TFLOPS","Power Envelope Max W","MIPI Camera Inputs","PoE Ports","Max Operating Temp C (device)","Temp Condition","Lifecycle Status"];
+  $("table").innerHTML = "<tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>" +
+    rows.map(p => "<tr>" + cols.map(c => `<td class="${p[c] === "EOL" ? "warn" : ""}">${show(p[c])}</td>`).join("") + "</tr>").join("");
+  $("count").textContent = rows.length + " of " + DATA.products.length + " products. Blank in the source catalogue shows as not stated.";
+}
+$("ask").onclick = () => { $("answer").textContent = answer($("q").value); };
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") $("ask").click(); });
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => { $("q").value = b.dataset.q; $("ask").click(); });
+$("apply").onclick = () => {
+  const mem = num($("fMem").value), mipi = num($("fMipi").value), temp = num($("fTemp").value);
+  renderTable(DATA.products.filter(p =>
+    (mem === null || num(p["Memory GB"]) >= mem) &&
+    (mipi === null || num(p["MIPI Camera Inputs"]) >= mipi) &&
+    (!$("fPoe").value || num(p["PoE Ports"]) >= 1) &&
+    (temp === null || num(p["Max Operating Temp C (device)"]) >= temp) &&
+    (!$("fEol").value || p["Lifecycle Status"] !== "EOL")));
+};
+fetch("demo_data.json").then(r => r.json()).then(d => { DATA = d; renderTable(d.products); });
+</script>
+</body>
+</html>

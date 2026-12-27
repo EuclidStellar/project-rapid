@@ -141,7 +141,7 @@ VIDEOS = {
 
 def narration_sections() -> dict[str, list[str]]:
     text = (ROOT / "docs" / "NARRATION.md").read_text()
-    parts = text.split("## Loom 2")[0], "## Loom 2" + text.split("## Loom 2")[1]
+    parts = text.split("## Video 2")[0], "## Video 2" + text.split("## Video 2")[1]
     out = {}
     for name, part in zip(["loom1_draft", "loom2_draft"], parts):
         sections = []
