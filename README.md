@@ -5,7 +5,7 @@ modules and partner systems built on them. This repo turns 20
 datasheet PDFs into one Excel catalogue an agent can filter, compare
 and cite, then proves the agent on 5 demo queries.
 
-Working demo: https://euclidstellar.github.io/project-rapid/
+Working demo: https://euclidstellar.me/project-rapid/
 
 Demo Pack: docs/DEMO_PACK.md in this repo.
 

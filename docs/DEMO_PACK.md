@@ -9,7 +9,7 @@ datasheets, with a source behind every value.
 
 Excel catalogue, 20 products, one row per product:
 `output/nvidia_marketplace_catalogue.xlsx` in the repo.
-Working demo: https://euclidstellar.github.io/project-rapid/
+Working demo: https://euclidstellar.me/project-rapid/
 
 Excel catalogue: https://github.com/EuclidStellar/project-rapid/blob/main/output/nvidia_marketplace_catalogue.xlsx
 
